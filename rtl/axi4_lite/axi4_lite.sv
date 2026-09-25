@@ -8,4 +8,4 @@ module axi4_lite_master ()
 );
 
 //To be completed
-// Code signals here
+// Code signals here, read the ARM specification from 2010 and code a controller & Master here. 
