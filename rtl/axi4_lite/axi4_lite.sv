@@ -17,47 +17,47 @@ module axi4_lite_slave #(
     input wire  a4l_AWVALID,
     input wire  [ADDR_WIDTH-1:0] a4l_AWADDR,
     input wire  [2:0] a4l_AWPROT,
-    output wire a4l_AWREADY,
+    output logic a4l_AWREADY,
 
     // Write Data Channels
 
     input wire a4l_WVALID,
     input wire [DATA_WIDTH-1:0] a4l_WDATA,
     input wire [STRB_WIDTH-1:0] a4l_WSTRB,
-    output wire a4l_WREADY,
+    output logic a4l_WREADY,
 
     // Read Address Channels
 
     input wire a4l_ARVALID,
     input wire [ADDR_WIDTH-1:0] a4l_ARADDR,
     input wire [2:0] a4l_ARPROT,
-    output wire a4l_ARREADY,
+    output logic a4l_ARREADY,
 
     // Read Data channels
 
     input wire a4l_RREADY,
-    output wire [DATA_WIDTH-1:0] a4l_RDATA,
-    output wire a4l_RVALID,
-    output wire [1:0] a4l_RRESP,
+    output logic [DATA_WIDTH-1:0] a4l_RDATA,
+    output logic a4l_RVALID,
+    output logic [1:0] a4l_RRESP,
 
 
 
     // Write Response Channels
 
     input wire a4l_BREADY,
-    output wire a4l_BVALID,
-    output wire [1:0] a4l_BRESP
+    output logic a4l_BVALID,
+    output logic [1:0] a4l_BRESP
 
 
     // 
 );
 
 localparam STRB_WIDTH = 4;
-localparam IDLE = 3'd0;
-localparam ADDRESS_RW = 3'd1;
-localparam READ = 3'd2;
-localparam WRITE = 3'd3;
-localparam DONE = 3'd4;
+localparam IDLE = 2'd0;
+localparam READ = 2'd1;
+localparam WRITE = 2'd2;
+localparam WRITE_RESP = 2'd3;
+localparam DEPTH = 32;
 
 // Since theres no BURST, there is no problem for imcoming data after a set of transaction and IDLE can be skipped
 
@@ -67,29 +67,40 @@ localparam DONE = 3'd4;
 
 //IDLE - conditions meet: take in read or write address:
 // next, take in that read/write address and
-reg [2:0] state, nstate;
+reg [1:0] state, nstate;
 wire latch_read_address, latch_write_address;
+reg [DATA_WIDTH-1:0] w_data_out;
+reg [ADDR_WIDTH-1:0] r_addr_q, w_addr_q;
+reg [DATA_WIDTH-1:0] axi4l_ram [0:DEPTH-1];
 
 always@(posedge clk or negedge arstn) begin
     if (!arstn) begin
-        a4l_BVALID <= 'd0;
-        a4l_RVALID <= 'd0;
         state <= IDLE;
     end else begin
         state <= nstate;    
     end
 end
 
-assign latch_read_address = (a4l_ARVALID && a4l_ARREADY);
+assign latch_read_address = (a4l_ARVALID && a4l_ARREADY); // read latch goes low, address not subject to change once state changes
 assign latch_write_address = (a4l_AWVALID && a4l_AWREADY);
-
-
-assign 
+assign a4l_RDATA = axi4l_ram[r_addr_q];
+ 
 // So valid is active high, and we have valids high when in IDLE?
+// TO DO: Separate cases for read after write, write after read and both coming in together.
 always@(*) begin
     nstate = state;
+    a4l_AWREADY = 1'b1;
+    a4l_ARREADY = 1'b1; // change to combinatorial. the signals will take one extra clk propagation delay.            wready  = 1'b0;
+    a4l_BVALID = 1'b0;
+    a4l_WREADY = 1'b0;
+
         case(state)
             IDLE: begin
+                a4l_AWREADY = 1'b1;
+                a4l_ARREADY = 1'b1; // change to combinatorial. the signals will take one extra clk propagation delay.
+                a4l_WREADY  = 1'b0;
+                a4l_BVALID = 1'b0; // axi spec demands these both be low when reset is low. asserted async, Valid sent on read with data
+                a4l_RVALID = 1'b0; // axi spec demands these both be low when reset is low. asserted async, Valid sent on read with data
                 if (a4l_ARVALID && a4l_ARREADY) begin
                     nstate = READ;
                 end else if (a4l_AWVALID && a4l_AWREADY) begin
@@ -98,15 +109,36 @@ always@(*) begin
             end
 
             READ: begin
+                a4l_AWREADY = 1'b0;
+                a4l_ARREADY = 1'b0;
+                a4l_WREADY  = 1'b0; 
+                a4l_BVALID = 1'b0;
+                a4l_RVALID = 1'b1;
                 if (a4l_RVALID && a4l_RREADY)
                 nstate = DONE;
                 else nstate = READ;
             end
 
             WRITE: begin
-                if (a4l_BVALID && a4l_BREADY) 
-                nstate = DONE;
+                a4l_AWREADY  = 1'b0;
+                a4l_ARREADY  = 1'b0; // change to combinatorial. the signals will take one extra clk propagation delay.
+                a4l_WREADY   = 1'b1;
+                a4l_BVALID = 1'b0;
+                a4l_RVALID = 1'b0;
+                if (a4l_WVALID && a4l_WREADY) 
+                nstate = WRITE_RESP;
                 else nstate = WRITE;
+            end
+
+            WRITE_RESP: begin
+                a4l_AWREADY = 1'b0;
+                a4l_ARREADY = 1'b0; // change to combinatorial. the signals will take one extra clk propagation delay.
+                a4l_WREADY = 1'b0;
+                a4l_BVALID = 1'b1;
+                a4l_RVALID = 1'b0;
+                if (a4l_BVALID && a4l_BREADY) 
+                nstate = IDLE;
+                else nstate = WRITE_RESP;
             end
             
             default: begin
@@ -115,15 +147,27 @@ always@(*) begin
 end
 
 
+integer i;
+always@(posedge clk or negedge arstn) begin
+    if (!arstn) begin
+        r_addr_q <= 'd0;
+        w_addr_q <= 'd0;
+        w_data_out <= 'd0;
+        for (i = 0; i < axi4l_ram; i = i + 1)
+            axi4l_ram[i] <=  {24'hF4F4F4 , i[7:0]};
 
+    end
+    else begin
+            if (latch_read_address) 
+                r_addr_q <= a4l_ARADDR;
 
+            if (latch_write_address) 
+                w_addr_q <= a4l_AWADDR;
 
-
-
-
-
-
-
+            if (a4l_WVALID && a4l_WREADY) 
+                axi4l_ram[w_addr_q] <= a4l_WDATA;
+    end
+end
 
 
 endmodule
