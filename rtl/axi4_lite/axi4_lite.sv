@@ -144,18 +144,20 @@ always@(*) begin
             default: begin
                 nstate = IDLE;
             end
+        endcase
 end
 
 
 integer i;
+
+
 always@(posedge clk or negedge arstn) begin
     if (!arstn) begin
         r_addr_q <= 'd0;
         w_addr_q <= 'd0;
         w_data_out <= 'd0;
-        for (i = 0; i < axi4l_ram; i = i + 1)
-            axi4l_ram[i] <=  {24'hF4F4F4 , i[7:0]};
-
+        for (i = 0; i < DEPTH; i = i + 1)
+            axi4l_ram[i] <=  {24'hF4F4F4 , i[7:0]}; //init ram.
     end
     else begin
             if (latch_read_address) 
