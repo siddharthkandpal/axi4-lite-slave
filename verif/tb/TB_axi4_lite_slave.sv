@@ -100,7 +100,7 @@ begin
   $fatal(1, " Sim timeout - elapsed time %0t", $time);
 end
 
-tasl axi_read( input [ADDR_WIDTH-1:0] read_addr, output [DATA_WIDTH-1:0] read_data);
+task axi_read( input [ADDR_WIDTH-1:0] read_addr, output [DATA_WIDTH-1:0] read_data);
 begin
 // check if awready is high, send valid and awaddress, next check if wready is high, send the data, then send the ready resposne.
   @(posedge clk);
@@ -108,10 +108,17 @@ begin
   a4l_ARADDR <= read_addr;
 
   while (!a4l_ARREADY) @(posedge clk);
-  @(negedge clk);
-  read_data <= a4l_RDATA;
+
   @(posedge clk);
   a4l_ARVALID <= 1'b0;
+  a4l_RREADY <= 1'b1;
+  while (!a4l_RVALID) @(posedge clk);
+  @(negedge clk);
+  read_data <= a4l_RDATA;
+
+  @(posedge clk);
+  a4l_RREADY <= 1'b0;
+
 
 
 end
@@ -126,6 +133,7 @@ begin
     $display("[%0t] Axi_4_lite loop unsuccessful, data mismatch. Expected = %h, Actua; = %h ", $time, data_1, data_2);
     fail_count += 'd1;
   end
+end
 endtask
     
 
@@ -204,7 +212,7 @@ begin
   end
 
   // assign the input data.
-  
+
   tx_data_buf[0] = 32'h01234567;
   tx_data_buf[1] = 32'h89ABCDEF;
   tx_data_buf[2] = 32'hDEADBEEF;
@@ -230,7 +238,7 @@ begin
   begin
     axi_read(test_bytes_address, rx_data_buf[i]);
     test_bytes_address +=  + 'd4;
-    data_compare(rx_data_buf[i], expected_data_buf[i])
+    data_compare(rx_data_buf[i], expected_data_buf[i]);
   end
 
 
