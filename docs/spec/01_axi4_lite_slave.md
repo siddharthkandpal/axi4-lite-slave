@@ -66,58 +66,58 @@ Written as assertions before the RTL exists. Split into:
 
 | #  | Rule,            | assert / assume |
 |----|------------------|-----------------|
-| 1  |  When AWREADY is asserted, AWVALID can be high anytime after exactly 1 clock cycle till whenever the posedge clock registes together as high.          |        Master asserts the AWVALID         |
-| 2  |  When ARREADY is asserted, ARVALID can be high anytime after exactly 1 clock cycle till whenever the posedge clock registes together as high.              |        Master asserts the ARVALID          |
-| 3  | WREADY driven by the slave, ready to accept data. Same has to wait until WVALID is high, and thats when the slave wirtes data and then we can drive it back to 0.            |      Master asserts WVALID with data it sends    |
-| 4  | RREADY driven by the master, ready to accept read data. Slave shouldnt wait for this signal.       |      Slave asserts RVALID with data it sends    |
-| 5  | Once ARVALID is asserted it stays asserted until a cycle where ARREADY is also asserted | assume — master drives ARVALID |
-| 6  | ARADDR and ARPROT do not change while ARVALID is high and ARREADY is low | assume — master drives them |
-| 7  | Once RVALID is asserted it stays asserted until a cycle where RREADY is also asserted | **assert** — slave drives RVALID |
-| 8  | RDATA and RRESP do not change while RVALID is high and RREADY is low | **assert** — slave drives them |
-| 9  | Once BVALID is asserted it stays asserted until a cycle where BREADY is also asserted | **assert** — slave drives BVALID |
-| 10 | BRESP does not change while BVALID is high and BREADY is low | **assert** — slave drives it |
+| 1 | Once AWVALID is asserted it stays asserted until a cycle where AWREADY is also asserted | assume - master drives AWVALID |
+| 2 | AWADDR and AWPROT do not change while AWVALID is high and AWREADY is low | assume - master drives them |
+| 3 | Once WVALID is asserted it stays asserted until a cycle where WREADY is also asserted | assume - master drives WVALID |
+| 4 | WDATA and WSTRB do not change while WVALID is high and WREADY is low | assume - master drives them |
+| 5  | Once ARVALID is asserted it stays asserted until a cycle where ARREADY is also asserted | assume - master drives ARVALID |
+| 6  | ARADDR and ARPROT do not change while ARVALID is high and ARREADY is low | assume - master drives them |
+| 7  | Once RVALID is asserted it stays asserted until a cycle where RREADY is also asserted | **assert** - slave drives RVALID |
+| 8  | RDATA and RRESP do not change while RVALID is high and RREADY is low | **assert** - slave drives them |
+| 9  | Once BVALID is asserted it stays asserted until a cycle where BREADY is also asserted |  **assert** - slave drives BVALID |
+| 10 | BRESP does not change while BVALID is high and BREADY is low | **assert** - slave drives it |
 | **Dependency (A3.3.1)** | | |
-| 11 | RVALID is never asserted unless an AR handshake has completed and its read is still outstanding | **assert** — slave drives RVALID |
-| 12 | BVALID is never asserted unless AWVALID, AWREADY, WVALID and WREADY have all been asserted for this transaction (Fig A3-7) | **assert** — slave drives BVALID |
+| 11 | RVALID is never asserted unless an AR handshake has completed and its read is still outstanding | **assert** - slave drives RVALID |
+| 12 | BVALID is never asserted unless AWVALID, AWREADY, WVALID and WREADY have all been asserted for this transaction (Fig A3-7) | **assert** - slave drives BVALID |
 | **Reset** | | |
-| 13 | While arstn is low, RVALID and BVALID are low | **assert** — both slave-driven |
-| 14 | On the first cycle after reset release, state is IDLE | **assert** — slave internal |
+| 13 | While arstn is low, RVALID and BVALID are low | **assert** - both slave-driven |
+| 14 | On the first cycle after reset release, state is IDLE | **assert** - slave internal |
 | **Response code legality** | | |
-| 15 | When RVALID, RRESP is OKAY or SLVERR only — never EXOKAY or DECERR | **assert** — slave drives RRESP |
-| 16 | When BVALID, BRESP is OKAY or SLVERR only | **assert** — slave drives BRESP |
+| 15 | When RVALID, RRESP is OKAY or SLVERR only - never EXOKAY or DECERR | **assert** - slave drives RRESP |
+| 16 | When BVALID, BRESP is OKAY or SLVERR only | **assert** - slave drives BRESP |
 | **FSM legality** | | |
-| 17 | state is always one of IDLE, READ, WRITE, WRITE_RESP | **assert** — slave internal |
-| 18 | Every state transition taken matches the §6 transition table | **assert** — slave internal |
-| 19 | IDLE is left only on an AR or AW handshake | **assert** — slave internal |
+| 17 | state is always one of IDLE, READ, WRITE, WRITE_RESP | **assert** - slave internal |
+| 18 | Every state transition taken matches the §6 transition table | **assert** - slave internal |
+| 19 | IDLE is left only on an AR or AW handshake | **assert** - slave internal |
 | **Address capture** | | |
-| 20 | One cycle after an AR handshake, r_addr_q equals the index bits ARADDR carried at that handshake | **assert** — slave internal |
-| 21 | One cycle after an AW handshake, w_addr_q equals the index bits AWADDR carried at that handshake | **assert** — slave internal |
+| 20 | One cycle after an AR handshake, r_addr_q equals the index bits ARADDR carried at that handshake | **assert** - slave internal |
+| 21 | One cycle after an AW handshake, w_addr_q equals the index bits AWADDR carried at that handshake | **assert** - slave internal |
 | **X-freedom** | | |
-| 22 | WDATA has no X/Z bits on a W handshake | assume — master drives WDATA |
-| 23 | WSTRB has no X/Z bits while WVALID is high | assume — master drives WSTRB |
-| 24 | RDATA has no X/Z bits on an R handshake | **assert** — slave drives RDATA |
-| 25 | AWADDR / ARADDR have no X/Z bits while their VALID is high | assume — master drives them |
+| 22 | WDATA has no X/Z bits on a W handshake | assume - master drives WDATA |
+| 23 | WSTRB has no X/Z bits while WVALID is high | assume - master drives WSTRB |
+| 24 | RDATA has no X/Z bits on an R handshake | **assert** - slave drives RDATA |
+| 25 | AWADDR / ARADDR have no X/Z bits while their VALID is high | assume - master drives them |
 | **Single outstanding** | | |
-| 26 | ARREADY is low whenever a read is already in flight | **assert** — slave drives ARREADY |
-| 27 | AWREADY is low whenever a write is already in flight | **assert** — slave drives AWREADY |
-| 28 | At most one read and one write are outstanding at any time | **assert** — slave enforces it via READY |
-| 29 | A byte lane whose strobe bit was 0 on a W handshake is unchanged in the register file afterwards | **assert** — slave owns the register file |
+| 26 | ARREADY is low whenever a read is already in flight | **assert** - slave drives ARREADY |
+| 27 | AWREADY is low whenever a write is already in flight | **assert** - slave drives AWREADY |
+| 28 | At most one read and one write are outstanding at any time | **assert** - slave enforces it via READY |
+| 29 | A byte lane whose strobe bit was 0 on a W handshake is unchanged in the register file afterwards | **assert** - slave owns the register file |
 
-### Liveness — must eventually happen
+### Liveness - must eventually happen
 
 | #  | Rule | assert / assume | partner it needs |
 |----|------|-----------------|------------------|
-| M1 | If RVALID is asserted, RREADY is eventually asserted | assume — master drives RREADY | — |
-| M2 | If BVALID is asserted, BREADY is eventually asserted | assume — master drives BREADY | — |
-| L1 | If ARVALID is asserted, ARREADY is eventually asserted | **assert** — slave drives ARREADY | M1 |
-| L2 | If AWVALID is asserted, AWREADY is eventually asserted | **assert** — slave drives AWREADY | M2 |
-| L3 | If WVALID is asserted, WREADY is eventually asserted | **assert** — slave drives WREADY | M2 |
-| L4 | After an AR handshake, RVALID is eventually asserted | **assert** — slave drives RVALID | none |
-| L5 | After AW and W handshakes, BVALID is eventually asserted | **assert** — slave drives BVALID | none |
-| L6 | Once RVALID is asserted it eventually falls | **assert** — slave drives RVALID | M1 |
-| L7 | Once BVALID is asserted it eventually falls | **assert** — slave drives BVALID | M2 |
-| L8 | The FSM never remains outside IDLE forever | **assert** — slave internal | M1, M2 |
-### Coverage — the test must reach this at least once
+| M1 | If RVALID is asserted, RREADY is eventually asserted | assume - master drives RREADY | - |
+| M2 | If BVALID is asserted, BREADY is eventually asserted | assume - master drives BREADY | - |
+| L1 | If ARVALID is asserted, ARREADY is eventually asserted | **assert** - slave drives ARREADY | M1 |
+| L2 | If AWVALID is asserted, AWREADY is eventually asserted | **assert** - slave drives AWREADY | M2 |
+| L3 | If WVALID is asserted, WREADY is eventually asserted | **assert** - slave drives WREADY | M2 |
+| L4 | After an AR handshake, RVALID is eventually asserted | **assert** - slave drives RVALID | none |
+| L5 | After AW and W handshakes, BVALID is eventually asserted | **assert** - slave drives BVALID | none |
+| L6 | Once RVALID is asserted it eventually falls | **assert** - slave drives RVALID | M1 |
+| L7 | Once BVALID is asserted it eventually falls | **assert** - slave drives BVALID | M2 |
+| L8 | The FSM never remains outside IDLE forever | **assert** - slave internal | M1, M2 |
+### Coverage - the test must reach this at least once
 
 | #   | Situation |
 |-----|-----------|

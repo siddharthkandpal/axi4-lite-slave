@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 `default_nettype none
 
 //Axi 4 lite Slave for a cache coherent integration module later on.

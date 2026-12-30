@@ -1,0 +1,46 @@
+# build + simulation output wire
+build/
+obj_dir/
+*.vcd
+*.fst
+*.fsdb
+*.wlf
+*.log
+*.jou
+*.str
+a.out
+*.vvp
+
+# verilator
+verilated*
+*.d
+
+# formal
+*_sby/
+verif/formal/**/engine_*/
+
+# vivado
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+*.xpr
+*.bit
+*.ltx
+.Xil/
+
+# openlane / openroad
+runs/
+flow/sky130/**/results/
+flow/sky130/**/logs/
+flow/sky130/**/reports/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# os
+.DS_Store

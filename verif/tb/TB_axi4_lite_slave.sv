@@ -94,7 +94,7 @@ reg [4:0] pass_count, fail_count;
 
 initial
 begin
-  $dumpfile("TB_axi4_lite_slave");
+  $dumpfile("TB_axi4_lite_slave.vcd");
   $dumpvars(0, TB_axi4_lite_slave);
   #1000000;
   $fatal(1, " Sim timeout - elapsed time %0t", $time);
@@ -104,20 +104,23 @@ task axi_read( input [ADDR_WIDTH-1:0] read_addr, output [DATA_WIDTH-1:0] read_da
 begin
 // check if awready is high, send valid and awaddress, next check if wready is high, send the data, then send the ready resposne.
   @(posedge clk);
-  a4l_ARVALID <= 1'b1;
-  a4l_ARADDR <= read_addr;
+  #1;
+  a4l_ARVALID = 1'b1;
+  a4l_ARADDR = read_addr;
 
   while (!a4l_ARREADY) @(posedge clk);
 
   @(posedge clk);
-  a4l_ARVALID <= 1'b0;
-  a4l_RREADY <= 1'b1;
+  #1;
+  a4l_ARVALID = 1'b0;
+  a4l_RREADY = 1'b1;
   while (!a4l_RVALID) @(posedge clk);
   @(negedge clk);
-  read_data <= a4l_RDATA;
+  read_data = a4l_RDATA;
 
   @(posedge clk);
-  a4l_RREADY <= 1'b0;
+  #1;
+  a4l_RREADY = 1'b0;
 
 
 
@@ -127,10 +130,10 @@ endtask
 task data_compare (input [DATA_WIDTH-1:0] data_1, input [DATA_WIDTH-1:0] data_2);
 begin
   if (data_1 == data_2) begin
-    $display("[%0t] Axi_4_lite loop successful, data match. Expected = %h, Actua; = %h ", $time, data_1, data_2);
+    $display("[%0t] Axi_4_lite loop successful, data match. Expected = %h, Actual = %h ", $time, data_1, data_2);
     pass_count  += 'd1;
   end else begin
-    $display("[%0t] Axi_4_lite loop unsuccessful, data mismatch. Expected = %h, Actua; = %h ", $time, data_1, data_2);
+    $display("[%0t] Axi_4_lite loop unsuccessful, data mismatch. Expected = %h, Actual = %h ", $time, data_1, data_2);
     fail_count += 'd1;
   end
 end
@@ -143,25 +146,28 @@ task axi_write (input [ADDR_WIDTH - 1 : 0] write_addr, input [DATA_WIDTH -1 : 0]
 begin
   // check if awready is high, send valid and awaddress, next check if wready is high, send the data, then send the ready resposne.
   @(posedge clk);
-  a4l_AWVALID <= 1'b1;
-  a4l_AWADDR <= write_addr;
+  #1;
+  a4l_AWVALID = 1'b1;
+  a4l_AWADDR = write_addr;
 
   while (!a4l_AWREADY) @(posedge clk);
   @(posedge clk);
 
-  a4l_AWVALID <= 1'b0;
-  a4l_AWADDR <= 'd0;
-  a4l_WDATA <= write_data;
-  a4l_WSTRB <= write_strb;
-  a4l_WVALID <= 1'b1;
+  #1;
+  a4l_AWVALID = 1'b0;
+  a4l_AWADDR = 'd0;
+  a4l_WDATA = write_data;
+  a4l_WSTRB = write_strb;
+  a4l_WVALID = 1'b1;
 
   while (!a4l_WREADY) @(posedge clk);
   @(posedge clk);
 
-  a4l_WDATA <= 'd0;
-  a4l_WVALID <= 1'b0;
-  a4l_WSTRB <= 'd0;
-  a4l_BREADY <= 1'b1;
+  #1;
+  a4l_WDATA = 'd0;
+  a4l_WVALID = 1'b0;
+  a4l_WSTRB = 'd0;
+  a4l_BREADY = 1'b1;
 
   while(!a4l_BVALID) @(posedge clk);
 
@@ -178,7 +184,8 @@ begin
 
   @(posedge clk);
 
-  a4l_BREADY <= 1'b0;
+  #1;
+  a4l_BREADY = 1'b0;
 
 
 end
