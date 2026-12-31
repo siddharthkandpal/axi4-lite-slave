@@ -140,7 +140,87 @@ end
 endtask
     
 
+task axi_read_write_simulataneous (input [ADDR_WIDTH - 1 : 0] write_addr, input [DATA_WIDTH -1 : 0] write_data, input [DATA_WIDTH/8 - 1 : 0] write_strb, input [ADDR_WIDTH-1:0] read_addr, output [DATA_WIDTH-1:0] read_data);
+reg wready_seen;
+begin
 
+
+@(posedge clk);
+#1;
+  a4l_AWVALID = 1'b1;
+  a4l_ARVALID = 1'b1;
+  a4l_AWADDR = write_addr;
+  a4l_ARADDR = read_addr;
+
+
+  while (!(a4l_AWREADY && a4l_ARREADY)) @(posedge clk); // all of them are ready
+
+  if (!(a4l_AWVALID && a4l_AWREADY && a4l_ARVALID && a4l_ARREADY)) begin
+    $display("[%0t] FAIL: not a simultaneous handshake, test premise not met", $time);
+    fail_count += 'd1;
+  end
+
+  @(posedge clk); //handshake comoplete
+  #1;
+
+//Write
+  a4l_AWVALID = 1'b0;
+  a4l_AWADDR = 'd0;
+  a4l_WDATA = write_data;
+  a4l_WSTRB = write_strb;
+  a4l_WVALID = 1'b1;
+
+//Read and also waiting for master to be ready to take in write
+  a4l_ARVALID = 1'b0;
+  a4l_RREADY = 1'b1;
+  while (!a4l_RVALID) @(posedge clk);
+  @(negedge clk);
+  read_data = a4l_RDATA;
+
+  @(posedge clk);
+  #1;
+  a4l_RREADY = 1'b0;
+
+  wready_seen = 1'b0;
+  repeat (20) begin
+    @(posedge clk);
+    if (a4l_WREADY) wready_seen = 1'b1;
+  end
+
+  if (!wready_seen) begin
+    $display("[%0t] FAIL: AW accepted but WREADY never came in 20 cycles", $time);
+    fail_count += 'd1;
+  end
+  else begin
+
+ //Continue write 
+    a4l_WDATA = 'd0;
+    a4l_WVALID = 1'b0;
+    a4l_WSTRB = 'd0;
+    a4l_BREADY = 1'b1;
+
+    while(!a4l_BVALID) @(posedge clk);
+
+    @(negedge clk);
+
+    if (a4l_BRESP === 2'd0) begin
+      $display("[%0t] Write successful, addr = %h, data = %h ", $time, write_addr, write_data);
+      pass_count  += 'd1;
+    end else begin
+      $display("[%0t] Write unsuccessful, addr = %h, data = %h ", $time, write_addr, write_data);
+      fail_count += 'd1;
+    end
+
+    @(posedge clk);
+
+    #1;
+    a4l_BREADY = 1'b0;
+  end
+
+
+
+end 
+endtask
 
 task axi_write (input [ADDR_WIDTH - 1 : 0] write_addr, input [DATA_WIDTH -1 : 0] write_data, input [DATA_WIDTH/8 - 1 : 0] write_strb);
 begin
@@ -250,6 +330,10 @@ begin
 
 
 #1000
+  #20;
+  $display("--- simultaneous AR + AW ---");
+  axi_read_write_simulataneous(32'd4, 32'hCAFEBABE, 4'b1111, 32'd0, rx_data_buf[6]);
+
   $display("End of simulation");
   $finish;  
 
